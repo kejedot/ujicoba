@@ -7340,9 +7340,6 @@ const ANONYMOUS_ANIMALS = [
         const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
         const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
         const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
-        const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
-        const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
-        const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
         const slides = Number(k.slidesCount || 0);
         const roomLabel = k.room || 'Ruang Sidang';
         const cCount = comments.filter(c => c.commissionId === k.id).length;
@@ -10138,7 +10135,7 @@ const ANONYMOUS_ANIMALS = [
                   '<input type="text" value="' + escapeHtml(k.btnLabelExcel || '') + '" placeholder="Default: ' + escapeHtml(appState.settings.btnLabelExcel || 'Unduh Excel') + '" onchange="appState.commissions[' + idx + '].btnLabelExcel=this.value; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
                 '</div>' +
               '</div>' +
-              '<div class="hidden">'
+              '<div class="hidden">' +
               '</div>' +
               '<div class="md:col-span-2">' +
                 '<label class="block text-[11px] font-semibold mb-1">Kuota / Daerah</label>' +
