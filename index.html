@@ -13,6 +13,21 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Modal Layar Proyektor Komisi (Top-Level untuk Mobile & Desktop) -->
+  <div id="panitia-projector-modal" class="fixed inset-0 z-[120] hidden bg-black/85 flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl my-auto">
+      <div class="bg-pks-maroon text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="projector-kom-badge" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 truncate">MODE PROYEKTOR SIDANG KOMISI</p>
+          <h4 id="projector-kom-title" class="text-sm sm:text-lg font-extrabold truncate">Nama Komisi</h4>
+        </div>
+        <button type="button" onclick="closePanitiaProjector()" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25">Tutup ✕</button>
+      </div>
+      <div id="projector-kom-body" class="p-4 sm:p-6 space-y-4"></div>
+    </div>
+  </div>
+
   <script>
     tailwind.config = {
       theme: {
@@ -1515,19 +1530,7 @@
             <div id="pan-qa-items-list" class="space-y-2.5"></div>
           </div>
 
-          <!-- Modal / Panel Layar Proyektor Komisi -->
-          <div id="panitia-projector-modal" class="fixed inset-0 z-50 hidden bg-black/85 flex items-center justify-center p-4">
-            <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl">
-              <div class="bg-pks-maroon text-white px-6 py-4 flex items-center justify-between gap-3">
-                <div>
-                  <p id="projector-kom-badge" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">MODE PROYEKTOR SIDANG KOMISI</p>
-                  <h4 id="projector-kom-title" class="text-base sm:text-lg font-extrabold">Nama Komisi</h4>
-                </div>
-                <button type="button" onclick="closePanitiaProjector()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25">Tutup ✕</button>
-              </div>
-              <div id="projector-kom-body" class="p-6 space-y-4"></div>
-            </div>
-          </div>
+          
         </div>
       </div>
     </section>
@@ -7888,29 +7891,39 @@ const ANONYMOUS_ANIMALS = [
     }
 
     function openPanitiaProjector(komIdx) {
-      const k = appState.commissions[komIdx];
+      const k = (appState && Array.isArray(appState.commissions)) ? appState.commissions[komIdx] : null;
       if (!k) return;
       const modal = document.getElementById('panitia-projector-modal');
-      if (modal) {
-        modal.classList.remove('z-50');
-        modal.classList.add('z-[90]');
+      if (!modal) return;
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
       }
-      document.getElementById('projector-kom-badge').textContent = `KOMISI ${komIdx + 1} • ${k.room || 'RUANG SIDANG'}`;
-      document.getElementById('projector-kom-title').textContent = k.name;
+      modal.style.display = 'flex';
+      modal.style.zIndex = '9999';
+      modal.classList.remove('hidden');
+
+      const badgeEl = document.getElementById('projector-kom-badge');
+      const titleEl = document.getElementById('projector-kom-title');
       const body = document.getElementById('projector-kom-body');
-      const rawUrl = String(k.presentationUrl || '').trim();
+      if (badgeEl) badgeEl.textContent = `KOMISI ${komIdx + 1} • ${k.room || 'RUANG SIDANG'}`;
+      if (titleEl) titleEl.textContent = k.name || 'Komisi';
+      if (!body) return;
+
+      const rawUrl = String(k.presentationUrl || k.pptxUrl || '').trim();
       if (rawUrl) {
-        const info = normalizeCanvaEmbedUrl(rawUrl);
+        const info = typeof normalizeCanvaEmbedUrl === 'function'
+          ? normalizeCanvaEmbedUrl(rawUrl)
+          : { embedUrl: rawUrl, viewUrl: rawUrl };
         const extUrl = info.viewUrl || rawUrl;
         const isDataUrl = rawUrl.startsWith('data:');
         body.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-pks-warmBorder text-xs">
-            <span class="text-pks-muted">Jika layar presentasi di HP blank/diblokir browser, buka langsung:</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-pks-warmBorder text-xs">
+            <span class="text-pks-muted">Jika layar presentasi di HP blank/diblokir, buka langsung:</span>
             ${isDataUrl
               ? `<a href="${escapeHtml(rawUrl)}" download="${escapeHtml(k.name || 'presentasi')}" class="px-4 py-2 rounded-xl font-bold bg-pks-orange text-white hover:bg-[#D95314]">Unduh Presentasi ↓</a>`
               : `<a href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl font-bold bg-pks-orange text-white hover:bg-[#D95314]">Buka Presentasi ↗</a>`}
           </div>
-          <iframe src="${escapeHtml(info.embedUrl)}" class="w-full h-[58vh] sm:h-[65vh] rounded-2xl border border-pks-warmBorder bg-stone-50" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <iframe src="${escapeHtml(info.embedUrl)}" class="w-full h-[55vh] sm:h-[65vh] rounded-2xl border border-pks-warmBorder bg-stone-50" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
         `;
       } else {
         body.innerHTML = `
@@ -7921,11 +7934,16 @@ const ANONYMOUS_ANIMALS = [
           </div>
         `;
       }
-      modal.classList.remove('hidden');
     }
 
     function closePanitiaProjector() {
-      document.getElementById('panitia-projector-modal').classList.add('hidden');
+      const modal = document.getElementById('panitia-projector-modal');
+      const body = document.getElementById('projector-kom-body');
+      if (body) body.innerHTML = '';
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
     }
 
     // =========================================================================
