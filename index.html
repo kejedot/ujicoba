@@ -816,7 +816,7 @@
             </div>
             <div id="sidang-banner-files-wrap" class="flex flex-wrap items-center gap-2.5">
               <a id="sidang-all-excel-btn" href="#materi-all-excel" onclick="handleDownloadAllExcel(event)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold bg-pks-orange hover:bg-[#D95314] text-white shadow-sm transition">
-                ↓ Unduh Excel Lengkap (8 Komisi)
+                ↓ Unduh RKRAT
               </a>
             </div>
           </div>
@@ -1479,7 +1479,7 @@
               </div>
               <div id="pan-banner-files-wrap" class="flex flex-wrap items-center gap-2.5">
                 <a id="pan-all-excel-btn" href="#materi-all-excel" onclick="handleDownloadAllExcel(event)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold bg-pks-orange hover:bg-[#D95314] text-white shadow-sm transition">
-                  ↓ Unduh Excel Lengkap (8 Komisi)
+                  ↓ Unduh RKRAT
                 </a>
               </div>
             </div>
@@ -2141,7 +2141,7 @@
                   </div>
                   <div class="md:col-span-2">
                     <label class="block font-bold mb-1">Label Tombol File Semua Komisi</label>
-                    <input id="set-btn-label-all-excel" type="text" oninput="appState.settings.btnLabelAllExcel=this.value; updateAllExcelButtonLabels();" placeholder="Unduh Excel Lengkap (8 Komisi)" class="w-full px-3.5 py-2 rounded-xl border border-[#E5CEBC]" />
+                    <input id="set-btn-label-all-excel" type="text" oninput="appState.settings.btnLabelAllExcel=this.value; updateAllExcelButtonLabels();" placeholder="Unduh RKRAT" class="w-full px-3.5 py-2 rounded-xl border border-[#E5CEBC]" />
                   </div>
                   <div>
                     <label class="block font-bold mb-1">Nama File Semua Komisi (Opsional)</label>
@@ -3160,7 +3160,7 @@ const ANONYMOUS_ANIMALS = [
         showBtnProjector: true,
         showBtnPptx: true,
         showBtnExcel: true,
-        btnLabelAllExcel: 'Unduh Excel Lengkap (8 Komisi)',
+        btnLabelAllExcel: 'Unduh RKRAT',
         materiAllFileName: '',
         materiVideoUrl: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
         materiAllExcelUrl: '',
@@ -7349,7 +7349,7 @@ const ANONYMOUS_ANIMALS = [
       const lblProj = s.btnLabelProjector || 'Tampilkan Presentasi (Proyektor)';
       const lblPptx = s.btnLabelPptx || 'Unduh PPTX';
       const lblExcel = s.btnLabelExcel || 'Unduh Excel';
-      const lblAllExcel = s.btnLabelAllExcel || 'Unduh Excel Lengkap (8 Komisi)';
+      const lblAllExcel = s.btnLabelAllExcel || 'Unduh RKRAT';
       if (allExcelBtn) {
         allExcelBtn.textContent = '↓ ' + lblAllExcel;
         if (s.materiAllExcelUrl) {
@@ -7576,7 +7576,7 @@ const ANONYMOUS_ANIMALS = [
 
     function updateAllExcelButtonLabels() {
       const s = appState.settings || {};
-      const lblAllExcel = String(s.btnLabelAllExcel || '').trim() || 'Unduh Excel Lengkap (8 Komisi)';
+      const lblAllExcel = String(s.btnLabelAllExcel || '').trim() || 'Unduh RKRAT';
       ['pan-all-excel-btn', 'sidang-all-excel-btn'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = '↓ ' + lblAllExcel;
@@ -7686,7 +7686,7 @@ const ANONYMOUS_ANIMALS = [
       const lblProj = s.btnLabelProjector || 'Tampilkan Presentasi (Proyektor)';
       const lblPptx = s.btnLabelPptx || 'Unduh PPTX';
       const lblExcel = s.btnLabelExcel || 'Unduh Excel';
-      const lblAllExcel = s.btnLabelAllExcel || 'Unduh Excel Lengkap (8 Komisi)';
+      const lblAllExcel = s.btnLabelAllExcel || 'Unduh RKRAT';
 
       if (allExcelBtn) {
         allExcelBtn.textContent = '↓ ' + lblAllExcel;
@@ -10223,7 +10223,7 @@ function saveMateriVisibilitySettings() {
       appState.settings.btnLabelExcel = (document.getElementById('set-btn-label-excel')?.value || '').trim() || 'Unduh Excel';
       appState.settings.materiBannerTitle = (document.getElementById('set-materi-banner-title')?.value || '').trim() || 'Presentasi Sidang Komisi Penguatan Basis';
       appState.settings.materiBannerSubtitle = (document.getElementById('set-materi-banner-subtitle')?.value || '').trim() || 'Mode Proyektor Panitia Rakerwil PKS Jateng 2026. Pilih komisi di bawah ini untuk menampilkan slide presentasi pada layar proyektor ruang sidang.';
-      appState.settings.btnLabelAllExcel = (document.getElementById('set-btn-label-all-excel')?.value || '').trim() || 'Unduh Excel Lengkap (8 Komisi)';
+      appState.settings.btnLabelAllExcel = (document.getElementById('set-btn-label-all-excel')?.value || '').trim() || 'Unduh RKRAT';
       appState.settings.materiAllFileName = (document.getElementById('set-materi-all-filename')?.value || '').trim();
 
       const videoEl = document.getElementById('set-materi-video');
