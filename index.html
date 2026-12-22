@@ -7661,6 +7661,9 @@ const ANONYMOUS_ANIMALS = [
       if (!box) return;
       const allComments = Array.isArray(appState.materiComments) ? appState.materiComments : [];
       box.innerHTML = appState.commissions.map((k, idx) => {
+        const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
+        const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
+        const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
         const slides = Number(k.slidesCount || 0);
         const roomLabel = k.room || 'Ruang Sidang';
         const pptxHref = k.pptxUrl || '#';
