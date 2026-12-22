@@ -10108,7 +10108,7 @@ const ANONYMOUS_ANIMALS = [
 
     function addBannerExtraFile() {
       try {
-        if (!window.appState) return;
+        if (typeof appState === 'undefined' || !appState) return;
         if (!appState.settings || typeof appState.settings !== 'object') {
           appState.settings = {};
         }
