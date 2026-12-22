@@ -2138,15 +2138,15 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <label class="p-3 rounded-xl border border-pks-warmBorder bg-[#FFFDFB] flex items-center justify-between gap-2 cursor-pointer">
                     <span class="font-bold text-pks-darkMaroon">Tombol Proyektor</span>
-                    <input id="chk-show-btn-projector" type="checkbox" onchange="appState.settings.showBtnProjector=this.checked; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-4 h-4 accent-pks-orange" />
+                    <input id="chk-show-btn-projector" type="checkbox" onchange="toggleMateriBtnVisibility('showBtnProjector', this.checked)" class="w-4 h-4 accent-pks-orange" />
                   </label>
                   <label class="p-3 rounded-xl border border-pks-warmBorder bg-[#FFFDFB] flex items-center justify-between gap-2 cursor-pointer">
                     <span class="font-bold text-pks-darkMaroon">Tombol PPTX / Presentasi</span>
-                    <input id="chk-show-btn-pptx" type="checkbox" onchange="appState.settings.showBtnPptx=this.checked; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-4 h-4 accent-pks-orange" />
+                    <input id="chk-show-btn-pptx" type="checkbox" onchange="toggleMateriBtnVisibility('showBtnPptx', this.checked)" class="w-4 h-4 accent-pks-orange" />
                   </label>
                   <label class="p-3 rounded-xl border border-pks-warmBorder bg-[#FFFDFB] flex items-center justify-between gap-2 cursor-pointer">
                     <span class="font-bold text-pks-darkMaroon">Tombol Excel / RKRAT</span>
-                    <input id="chk-show-btn-excel" type="checkbox" onchange="appState.settings.showBtnExcel=this.checked; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-4 h-4 accent-pks-orange" />
+                    <input id="chk-show-btn-excel" type="checkbox" onchange="toggleMateriBtnVisibility('showBtnExcel', this.checked)" class="w-4 h-4 accent-pks-orange" />
                   </label>
                 </div>
               </div>
@@ -3733,6 +3733,15 @@ const ANONYMOUS_ANIMALS = [
                   cleanEvent[k] = parsedList;
                 }
               } else if (boolSettingKeys.has(k)) {
+                if (
+                  (k === 'showBtnProjector' || k === 'showBtnPptx' || k === 'showBtnExcel') &&
+                  pendingShowBtnGuard &&
+                  (Date.now() - pendingShowBtnGuard.updatedAt) < 25000 &&
+                  Object.prototype.hasOwnProperty.call(pendingShowBtnGuard, k)
+                ) {
+                  cleanEvent[k] = pendingShowBtnGuard[k];
+                  return;
+                }
                 if (typeof rawVal === 'boolean') {
                   cleanEvent[k] = rawVal;
                 } else if (typeof rawVal === 'string') {
@@ -9364,6 +9373,25 @@ const ANONYMOUS_ANIMALS = [
       if (modal && !enabled) modal.classList.add('hidden');
     }
 
+    let pendingShowBtnGuard = null;
+
+    function toggleMateriBtnVisibility(key, checked) {
+      if (!appState || !appState.settings) return;
+      const val = Boolean(checked);
+      appState.settings[key] = val;
+      pendingShowBtnGuard = {
+        ...(pendingShowBtnGuard || {}),
+        [key]: val,
+        updatedAt: Date.now()
+      };
+      saveState();
+      if (typeof renderPanitiaMateriList === 'function') renderPanitiaMateriList();
+      if (typeof renderPesertaSidangPage === 'function') renderPesertaSidangPage();
+      if (typeof postToGas === 'function') {
+        postToGas({ action: 'update_settings', settings: { [key]: val } }).catch(() => {});
+      }
+    }
+
     function toggleShowMateriComments(checked) {
       appState.settings.showMateriComments = Boolean(checked);
       saveState();
@@ -10259,6 +10287,12 @@ function saveMateriVisibilitySettings() {
       appState.settings.showBtnProjector = Boolean(document.getElementById('chk-show-btn-projector')?.checked);
       appState.settings.showBtnPptx = Boolean(document.getElementById('chk-show-btn-pptx')?.checked);
       appState.settings.showBtnExcel = Boolean(document.getElementById('chk-show-btn-excel')?.checked);
+      pendingShowBtnGuard = {
+        showBtnProjector: appState.settings.showBtnProjector,
+        showBtnPptx: appState.settings.showBtnPptx,
+        showBtnExcel: appState.settings.showBtnExcel,
+        updatedAt: Date.now()
+      };
 
       appState.settings.btnLabelProjector = (document.getElementById('set-btn-label-projector')?.value || '').trim() || 'Tampilkan Presentasi (Proyektor)';
       appState.settings.btnLabelPptx = (document.getElementById('set-btn-label-pptx')?.value || '').trim() || 'Unduh PPTX';
