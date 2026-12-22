@@ -3701,7 +3701,26 @@ const ANONYMOUS_ANIMALS = [
             Object.keys(data.event).forEach(k => {
               const rawVal = data.event[k];
               if (rawVal === '' && !allowEmptyKeys.has(k)) return;
-              if (boolSettingKeys.has(k) && typeof rawVal === 'string') {
+              if (k === 'bannerExtraFiles') {
+                if (Array.isArray(rawVal)) {
+                  cleanEvent[k] = rawVal;
+                } else if (typeof rawVal === 'string') {
+                  const trimmed = rawVal.trim();
+                  if (!trimmed || trimmed === '[object Object]') {
+                    return;
+                  }
+                  try {
+                    const parsedExtra = JSON.parse(trimmed);
+                    if (Array.isArray(parsedExtra)) {
+                      cleanEvent[k] = parsedExtra;
+                    }
+                  } catch (e) {
+                    return;
+                  }
+                } else {
+                  return;
+                }
+              } else if (boolSettingKeys.has(k) && typeof rawVal === 'string') {
                 const lv = rawVal.trim().toLowerCase();
                 if (lv === 'true') cleanEvent[k] = true;
                 else if (lv === 'false') cleanEvent[k] = false;
@@ -7624,6 +7643,100 @@ const ANONYMOUS_ANIMALS = [
       });
     }
 
+    
+    function getCommissionExtraButtons(k) {
+      if (!k) return [];
+      let list = k.extraButtons;
+      if (typeof list === 'string') {
+        try { list = JSON.parse(list); } catch (e) { list = []; }
+      }
+      return Array.isArray(list) ? list : [];
+    }
+
+    function addCommissionExtraButton(commIdx) {
+      const k = appState.commissions && appState.commissions[commIdx];
+      if (!k) return;
+      const list = getCommissionExtraButtons(k).slice();
+      list.push({
+        id: 'cb-' + Date.now(),
+        label: 'Unduh Materi Tambahan',
+        url: '',
+        fileName: '',
+        style: 'secondary'
+      });
+      k.extraButtons = list;
+      saveState();
+      renderAdminCommissionsEditor();
+      renderPanitiaMateriList();
+      if (typeof renderPesertaSidangPage === 'function' && appState.activePage === 'sidang') renderPesertaSidangPage();
+    }
+
+    function updateCommissionExtraButtonField(commIdx, btnIdx, field, val) {
+      const k = appState.commissions && appState.commissions[commIdx];
+      if (!k) return;
+      const list = getCommissionExtraButtons(k).slice();
+      if (!list[btnIdx]) return;
+      list[btnIdx] = { ...list[btnIdx], [field]: val };
+      k.extraButtons = list;
+      saveState();
+      renderPanitiaMateriList();
+    }
+
+    function removeCommissionExtraButton(commIdx, btnIdx) {
+      const k = appState.commissions && appState.commissions[commIdx];
+      if (!k) return;
+      const list = getCommissionExtraButtons(k).slice();
+      if (!list[btnIdx]) return;
+      list.splice(btnIdx, 1);
+      k.extraButtons = list;
+      saveState();
+      renderAdminCommissionsEditor();
+      renderPanitiaMateriList();
+      showToast('Tombol materi tambahan pada komisi dihapus.', 'info');
+    }
+
+    function handleCommissionExtraButtonUpload(commIdx, btnIdx, e) {
+      const file = e.target.files && e.target.files[0];
+      const k = appState.commissions && appState.commissions[commIdx];
+      if (!file || !k) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const list = getCommissionExtraButtons(k).slice();
+        if (!list[btnIdx]) return;
+        list[btnIdx] = {
+          ...list[btnIdx],
+          url: reader.result,
+          fileName: file.name,
+          label: list[btnIdx].label && list[btnIdx].label !== 'Unduh Materi Tambahan' ? list[btnIdx].label : ('Unduh ' + file.name)
+        };
+        k.extraButtons = list;
+        saveState();
+        renderAdminCommissionsEditor();
+        renderPanitiaMateriList();
+        showToast(`File "${file.name}" disematkan ke ${k.name}.`, 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCommissionExtraButtonsHtml(k) {
+      const list = getCommissionExtraButtons(k).filter(b => b && (b.label || b.url));
+      if (!list.length) return '';
+      return list.map(b => {
+        const rawUrl = String(b.url || '').trim();
+        const isPrimary = b.style === 'primary';
+        const cls = isPrimary
+          ? 'w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-pks-orange hover:bg-[#D95314] text-white flex items-center justify-center gap-1.5 transition'
+          : 'w-full py-2 px-3 rounded-xl text-xs font-bold bg-white border border-[#E5CEBC] text-pks-darkMaroon hover:bg-[#FFF5EC] flex items-center justify-center gap-1.5 transition';
+        if (rawUrl && rawUrl.startsWith('data:')) {
+          return `<a href="${escapeHtml(rawUrl)}" download="${escapeHtml(b.fileName || b.label || 'materi_komisi')}" class="${cls}"><span>↓</span><span>${escapeHtml(b.label || b.fileName || 'Unduh Materi')}</span></a>`;
+        }
+        if (rawUrl) {
+          return `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer" class="${cls}"><span>↓</span><span>${escapeHtml(b.label || 'Buka Materi')}</span></a>`;
+        }
+        return `<button type="button" onclick="showToast('Tautan materi &quot;${escapeHtml(b.label || 'Tambahan')}&quot; belum diatur.', 'info')" class="${cls}"><span>↓</span><span>${escapeHtml(b.label || 'Unduh Materi')}</span></button>`;
+      }).join('');
+    }
+
     function renderPanitiaMateriList() {
       const box = document.getElementById('panitia-materi-list');
       const videoBox = document.getElementById('pan-video-embed-box');
@@ -7707,6 +7820,7 @@ const ANONYMOUS_ANIMALS = [
               ${isMateriCommentsEnabled() ? `<button type="button" onclick="focusPanitiaCommissionQa('${escapeHtml(k.id)}')" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-[#FFF7F0] text-pks-orange border border-[#F5D6BE] hover:bg-[#FDE9DA] flex items-center justify-center gap-1.5 transition">
                 <span>💬</span><span>Lihat &amp; Balas Pertanyaan (${cCount})</span>
               </button>` : ''}
+              ${renderCommissionExtraButtonsHtml(k)}
             </div>
           </div>
         `;
@@ -9720,7 +9834,19 @@ const ANONYMOUS_ANIMALS = [
         await postToGas({
           action: 'save_komisi_bidang_revisi',
           activateProfile: activeProfKey === 'revisi' ? 'revisi' : '',
-          commissions: appState.commissions,
+          commissions: appState.commissions.map(k => {
+            const copy = Object.assign({}, k);
+            if (Array.isArray(copy.extraButtons)) {
+              copy.extraButtons = JSON.stringify(copy.extraButtons.map(b => ({
+                id: b && b.id ? String(b.id) : '',
+                label: b && b.label ? String(b.label) : '',
+                url: (b && b.url && !String(b.url).startsWith('data:')) ? String(b.url) : '',
+                fileName: b && b.fileName ? String(b.fileName) : '',
+                style: b && b.style === 'primary' ? 'primary' : 'secondary'
+              })));
+            }
+            return copy;
+          }),
           bidangByLevel: {
             Daerah: getBidangOptionsForLevel('Daerah'),
             Wilayah: getBidangOptionsForLevel('Wilayah')
@@ -9954,15 +10080,20 @@ const ANONYMOUS_ANIMALS = [
     function renderAdminBannerExtraFilesEditor() {
       const box = document.getElementById('admin-banner-extra-files-list');
       if (!box) return;
+      const esc = typeof escapeHtml === 'function'
+        ? escapeHtml
+        : s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
       const list = getBannerExtraFiles();
       if (!list.length) {
         box.innerHTML = `<p class="text-[11px] text-pks-muted italic">Belum ada file tambahan. Klik "+ Tambah File Banner" untuk menyematkan file/tautan baru di banner Sidang Komisi.</p>`;
         return;
       }
-      box.innerHTML = list.map((item, idx) => `
+      box.innerHTML = list.map((rawItem, idx) => {
+        const item = (rawItem && typeof rawItem === 'object') ? rawItem : {};
+        return `
         <div class="p-3 rounded-xl border border-pks-warmBorder bg-[#FFFDFB] grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-          <input type="text" value="${escapeHtml(item.label || '')}" oninput="updateBannerExtraFileField(${idx}, 'label', this.value)" placeholder="Label Tombol (mis. Unduh Panduan PDF)" class="md:col-span-4 px-3 py-1.5 rounded-lg border border-[#E5CEBC] bg-white text-xs" />
-          <input type="text" value="${escapeHtml(item.url || '')}" oninput="updateBannerExtraFileField(${idx}, 'url', this.value)" placeholder="Link Google Drive / URL file (https://...)" class="md:col-span-5 px-3 py-1.5 rounded-lg border border-[#E5CEBC] bg-white text-xs" />
+          <input type="text" value="${esc(item.label || '')}" oninput="updateBannerExtraFileField(${idx}, 'label', this.value)" placeholder="Label Tombol (mis. Unduh Panduan PDF)" class="md:col-span-4 px-3 py-1.5 rounded-lg border border-[#E5CEBC] bg-white text-xs" />
+          <input type="text" value="${esc(item.url || '')}" oninput="updateBannerExtraFileField(${idx}, 'url', this.value)" placeholder="Link Google Drive / URL file (https://...)" class="md:col-span-5 px-3 py-1.5 rounded-lg border border-[#E5CEBC] bg-white text-xs" />
           <div class="md:col-span-3 flex items-center justify-end gap-1.5">
             <label class="cursor-pointer px-2.5 py-1.5 rounded-lg font-bold bg-pks-maroon text-white hover:bg-pks-darkMaroon text-[11px] shrink-0">
               Upload
@@ -9971,16 +10102,37 @@ const ANONYMOUS_ANIMALS = [
             <button type="button" onclick="removeBannerExtraFile(${idx})" class="px-2.5 py-1.5 rounded-lg font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-[11px] shrink-0">Hapus</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function addBannerExtraFile() {
-      const list = getBannerExtraFiles().slice();
-      list.push({ id: 'bf-' + Date.now(), label: 'File Tambahan ' + (list.length + 1), url: '', fileName: '' });
-      setBannerExtraFiles(list);
-      saveState();
-      renderAdminBannerExtraFilesEditor();
-      renderBannerExtraFileButtons();
+      try {
+        if (!window.appState) return;
+        if (!appState.settings || typeof appState.settings !== 'object') {
+          appState.settings = {};
+        }
+        const list = getBannerExtraFiles().slice();
+        const newItem = {
+          id: 'bf-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          label: 'File Tambahan ' + (list.length + 1),
+          url: '',
+          fileName: ''
+        };
+        list.push(newItem);
+        setBannerExtraFiles(list);
+        try {
+          saveState();
+        } catch (err) {
+          console.warn('saveState warning on addBannerExtraFile:', err);
+        }
+        renderAdminBannerExtraFilesEditor();
+        renderBannerExtraFileButtons();
+        showToast('Item file banner ditambahkan (' + newItem.label + ').', 'success');
+      } catch (err) {
+        console.error('addBannerExtraFile error:', err);
+        showToast('Gagal menambah file banner: ' + (err && err.message ? err.message : err), 'error');
+      }
     }
 
     function updateBannerExtraFileField(idx, field, val) {
@@ -10091,6 +10243,15 @@ function saveMateriVisibilitySettings() {
         const syncSettings = Object.assign({}, appState.settings);
         if (String(syncSettings.materiAllExcelUrl || '').startsWith('data:')) {
           delete syncSettings.materiAllExcelUrl;
+        }
+        if (Array.isArray(syncSettings.bannerExtraFiles)) {
+          const safeExtra = syncSettings.bannerExtraFiles.map(item => ({
+            id: item && item.id ? String(item.id) : '',
+            label: item && item.label ? String(item.label) : '',
+            url: (item && item.url && !String(item.url).startsWith('data:')) ? String(item.url) : '',
+            fileName: item && item.fileName ? String(item.fileName) : ''
+          }));
+          syncSettings.bannerExtraFiles = JSON.stringify(safeExtra);
         }
         postToGas({ action: 'update_settings', settings: syncSettings }).catch(() => {});
       }
@@ -10297,7 +10458,35 @@ function saveMateriVisibilitySettings() {
                 '<input type="url" value="' + escapeHtml(k.excelUrl || '') + '" onchange="appState.commissions[' + idx + '].excelUrl=this.value; saveState();" placeholder="https://..." class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
               '</div>' +
             '</div>' +
-          '</div>'
+            (function() {
+              const btns = getCommissionExtraButtons(k);
+              const rowsHtml = btns.length
+                ? btns.map((b, bIdx) =>
+                    '<div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-[#E5CEBC]">' +
+                      '<input type="text" value="' + escapeHtml(b.label || '') + '" oninput="updateCommissionExtraButtonField(' + idx + ', ' + bIdx + ', \'label\', this.value)" placeholder="Label button (mis. Unduh Panduan)" class="md:col-span-3 px-2.5 py-1.5 rounded-lg border border-[#E5CEBC]" />' +
+                      '<input type="text" value="' + escapeHtml(b.url || '') + '" oninput="updateCommissionExtraButtonField(' + idx + ', ' + bIdx + ', \'url\', this.value)" placeholder="Link / URL file" class="md:col-span-4 px-2.5 py-1.5 rounded-lg border border-[#E5CEBC]" />' +
+                      '<select onchange="updateCommissionExtraButtonField(' + idx + ', ' + bIdx + ', \'style\', this.value)" class="md:col-span-2 px-2 py-1.5 rounded-lg border border-[#E5CEBC] bg-white">' +
+                        '<option value="secondary"' + (b.style !== 'primary' ? ' selected' : '') + '>Outline</option>' +
+                        '<option value="primary"' + (b.style === 'primary' ? ' selected' : '') + '>Orange</option>' +
+                      '</select>' +
+                      '<div class="md:col-span-3 flex items-center justify-end gap-1.5">' +
+                        '<label class="cursor-pointer px-2.5 py-1.5 rounded-lg font-bold bg-pks-maroon text-white hover:bg-pks-darkMaroon text-[11px]">Upload<input type="file" onchange="handleCommissionExtraButtonUpload(' + idx + ', ' + bIdx + ', event)" class="hidden" /></label>' +
+                        '<button type="button" onclick="removeCommissionExtraButton(' + idx + ', ' + bIdx + ')" class="px-2 py-1.5 rounded-lg font-bold bg-rose-50 text-rose-700 border border-rose-200 text-[11px]">Hapus</button>' +
+                      '</div>' +
+                    '</div>'
+                  ).join('')
+                : '<p class="text-[11px] text-pks-muted italic">Belum ada button materi tambahan untuk komisi ini.</p>';
+              return (
+                '<div class="pt-3 border-t border-pks-warmBorder space-y-2">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                    '<span class="font-bold text-pks-darkMaroon">Button Materi Tambahan Komisi</span>' +
+                    '<button type="button" onclick="addCommissionExtraButton(' + idx + ')" class="px-3 py-1 rounded-lg font-bold bg-pks-orange text-white hover:bg-[#D95314] text-[11px]">+ Tambah Button</button>' +
+                  '</div>' +
+                  '<div class="space-y-2">' + rowsHtml + '</div>' +
+                '</div>'
+              );
+            })() +
+</div>'
         );
       }).join('');
     }
