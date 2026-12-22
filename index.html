@@ -7317,12 +7317,6 @@ const ANONYMOUS_ANIMALS = [
       if (!box) return;
       const comments = Array.isArray(appState.materiComments) ? appState.materiComments : [];
       box.innerHTML = appState.commissions.map((k, idx) => {
-        const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
-        const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
-        const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
-        const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
-        const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
-        const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
         const slides = Number(k.slidesCount || 0);
         const roomLabel = k.room || 'Ruang Sidang';
         const cCount = comments.filter(c => c.commissionId === k.id).length;
@@ -7343,7 +7337,7 @@ const ANONYMOUS_ANIMALS = [
             </div>
             <div class="space-y-2">
               ${s.showBtnProjector !== false ? `<button type="button" onclick="openPanitiaProjector(${idx})" class="w-full py-2.5 rounded-xl text-xs font-bold bg-pks-orange text-white hover:bg-[#D95314] transition shadow-sm">
-                ${escapeHtml(kLblProj)}
+                ${escapeHtml(lblProj)}
               </button>` : ''}
               ${s.showBtnPptx !== false ? pptxBtn : ''}
               ${s.showBtnExcel !== false ? excelBtn : ''}
@@ -7650,13 +7644,13 @@ const ANONYMOUS_ANIMALS = [
 
             <div class="space-y-2">
               ${s.showBtnProjector !== false ? `<button type="button" onclick="openPanitiaProjector(${idx})" class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-pks-orange hover:bg-[#D95314] text-white flex items-center justify-center gap-1.5 transition">
-                <span>🖥</span><span>${escapeHtml(kLblProj)}</span>
+                <span>🖥</span><span>${escapeHtml(lblProj)}</span>
               </button>` : ''}
               ${s.showBtnPptx !== false ? `<a href="${escapeHtml(pptxHref)}" ${k.pptxUrl ? 'target="_blank" rel="noopener noreferrer"' : 'onclick="event.preventDefault(); showToast(&quot;File PPTX belum tersedia untuk komisi ini.&quot;, &quot;info&quot;)"'} class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-white border border-[#E5CEBC] text-pks-darkMaroon hover:bg-[#FFF5EC] flex items-center justify-center gap-1.5 transition">
-                <span>↓</span><span>${escapeHtml(kLblPptx)}</span>
+                <span>↓</span><span>${escapeHtml(lblPptx)}</span>
               </a>` : ''}
               ${s.showBtnExcel !== false ? `<a href="${escapeHtml(excelHref)}" ${k.excelUrl ? 'target="_blank" rel="noopener noreferrer"' : 'onclick="event.preventDefault(); showToast(&quot;File Excel belum tersedia untuk komisi ini.&quot;, &quot;info&quot;)"'} class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-white border border-[#E5CEBC] text-pks-darkMaroon hover:bg-[#FFF5EC] flex items-center justify-center gap-1.5 transition">
-                <span>↓</span><span>${escapeHtml(kLblExcel)}</span>
+                <span>↓</span><span>${escapeHtml(lblExcel)}</span>
               </a>` : ''}
               ${isMateriCommentsEnabled() ? `<button type="button" onclick="focusPanitiaCommissionQa('${escapeHtml(k.id)}')" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-[#FFF7F0] text-pks-orange border border-[#F5D6BE] hover:bg-[#FDE9DA] flex items-center justify-center gap-1.5 transition">
                 <span>💬</span><span>Lihat &amp; Balas Pertanyaan (${cCount})</span>
@@ -10103,22 +10097,6 @@ const ANONYMOUS_ANIMALS = [
               '<div class="md:col-span-4">' +
                 '<label class="block text-[11px] font-semibold mb-1">Ruangan Sidang Komisi</label>' +
                 '<input type="text" value="' + escapeHtml(k.room || '') + '" onchange="appState.commissions[' + idx + '].room=this.value; saveState();" placeholder="Contoh: Ballroom / Ruang Horison 6" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
-              '</div>' +
-              '<div class="md:col-span-12 grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">' +
-                '<div>' +
-                  '<label class="block text-[11px] font-semibold mb-1">Label Tombol Proyektor (Opsional)</label>' +
-                  '<input type="text" value="' + escapeHtml(k.btnLabelProjector || '') + '" placeholder="Default: ' + escapeHtml(appState.settings.btnLabelProjector || 'Tampilkan Presentasi (Proyektor)') + '" onchange="appState.commissions[' + idx + '].btnLabelProjector=this.value; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="block text-[11px] font-semibold mb-1">Label Tombol PPTX (Opsional)</label>' +
-                  '<input type="text" value="' + escapeHtml(k.btnLabelPptx || '') + '" placeholder="Default: ' + escapeHtml(appState.settings.btnLabelPptx || 'Unduh PPTX') + '" onchange="appState.commissions[' + idx + '].btnLabelPptx=this.value; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
-                '</div>' +
-                '<div>' +
-                  '<label class="block text-[11px] font-semibold mb-1">Label Tombol Excel (Opsional)</label>' +
-                  '<input type="text" value="' + escapeHtml(k.btnLabelExcel || '') + '" placeholder="Default: ' + escapeHtml(appState.settings.btnLabelExcel || 'Unduh Excel') + '" onchange="appState.commissions[' + idx + '].btnLabelExcel=this.value; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
-                '</div>' +
-              '</div>' +
-              '<div class="hidden">'
               '</div>' +
               '<div class="md:col-span-2">' +
                 '<label class="block text-[11px] font-semibold mb-1">Kuota / Daerah</label>' +
