@@ -3732,11 +3732,17 @@ const ANONYMOUS_ANIMALS = [
                   }
                   cleanEvent[k] = parsedList;
                 }
-              } else if (boolSettingKeys.has(k) && typeof rawVal === 'string') {
-                const lv = rawVal.trim().toLowerCase();
-                if (lv === 'true') cleanEvent[k] = true;
-                else if (lv === 'false') cleanEvent[k] = false;
-                else cleanEvent[k] = rawVal;
+              } else if (boolSettingKeys.has(k)) {
+                if (typeof rawVal === 'boolean') {
+                  cleanEvent[k] = rawVal;
+                } else if (typeof rawVal === 'string') {
+                  const lv = rawVal.trim().toLowerCase();
+                  if (lv === 'true' || lv === '1') cleanEvent[k] = true;
+                  else if (lv === 'false' || lv === '0') cleanEvent[k] = false;
+                  else cleanEvent[k] = rawVal;
+                } else if (typeof rawVal === 'number') {
+                  cleanEvent[k] = rawVal !== 0;
+                }
               } else if (numericSettingKeys.has(k) && rawVal !== '' && !isNaN(Number(rawVal))) {
                 cleanEvent[k] = Number(rawVal);
               } else {
@@ -7432,6 +7438,10 @@ const ANONYMOUS_ANIMALS = [
     let activeCommentSenderRole = 'peserta';
 
     function openMateriCommentModal(commissionId, role = 'peserta') {
+      if (!isMateriCommentsEnabled()) {
+        showToast('Fitur Komentar & Pertanyaan sedang dinonaktifkan oleh Admin.', 'info');
+        return;
+      }
       const k = appState.commissions.find(item => item.id === commissionId);
       if (!k) return;
       activeCommentCommissionId = commissionId;
@@ -7966,15 +7976,26 @@ const ANONYMOUS_ANIMALS = [
       const k = appState.commissions[komIdx];
       if (!k) return;
       const modal = document.getElementById('panitia-projector-modal');
+      if (modal) {
+        modal.classList.remove('z-50');
+        modal.classList.add('z-[90]');
+      }
       document.getElementById('projector-kom-badge').textContent = `KOMISI ${komIdx + 1} • ${k.room || 'RUANG SIDANG'}`;
       document.getElementById('projector-kom-title').textContent = k.name;
       const body = document.getElementById('projector-kom-body');
-      if (k.presentationUrl) {
-        const info = normalizeCanvaEmbedUrl(k.presentationUrl);
-        const canvaBanner = '';
+      const rawUrl = String(k.presentationUrl || '').trim();
+      if (rawUrl) {
+        const info = normalizeCanvaEmbedUrl(rawUrl);
+        const extUrl = info.viewUrl || rawUrl;
+        const isDataUrl = rawUrl.startsWith('data:');
         body.innerHTML = `
-          ${canvaBanner}
-          <iframe src="${escapeHtml(info.embedUrl)}" class="w-full h-[65vh] rounded-2xl border border-pks-warmBorder bg-stone-50" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-pks-warmBorder text-xs">
+            <span class="text-pks-muted">Jika layar presentasi di HP blank/diblokir browser, buka langsung:</span>
+            ${isDataUrl
+              ? `<a href="${escapeHtml(rawUrl)}" download="${escapeHtml(k.name || 'presentasi')}" class="px-4 py-2 rounded-xl font-bold bg-pks-orange text-white hover:bg-[#D95314]">Unduh Presentasi ↓</a>`
+              : `<a href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl font-bold bg-pks-orange text-white hover:bg-[#D95314]">Buka Presentasi ↗</a>`}
+          </div>
+          <iframe src="${escapeHtml(info.embedUrl)}" class="w-full h-[58vh] sm:h-[65vh] rounded-2xl border border-pks-warmBorder bg-stone-50" allowfullscreen loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
         `;
       } else {
         body.innerHTML = `
@@ -9339,6 +9360,8 @@ const ANONYMOUS_ANIMALS = [
       if (chk) chk.checked = enabled;
       const qaPanel = document.getElementById('panitia-tanya-jawab-panel');
       if (qaPanel) qaPanel.classList.toggle('hidden', !enabled);
+      const modal = document.getElementById('materi-comment-modal');
+      if (modal && !enabled) modal.classList.add('hidden');
     }
 
     function toggleShowMateriComments(checked) {
