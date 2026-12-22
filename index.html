@@ -3681,10 +3681,22 @@ const ANONYMOUS_ANIMALS = [
               'b3BadgeX', 'b3BadgeY', 'b3BadgeFontSize'
             ]);
             const cleanEvent = {};
+            const boolSettingKeys = new Set([
+              'regClosedManual', 'showMateriInKolektif', 'showMateriInPanitia',
+              'showMateriInPeserta', 'showJenjangInCard', 'showCommentPhoto',
+              'showMateriComments', 'showBtnProjector', 'showBtnPptx', 'showBtnExcel',
+              'b3PhotoBorderVisible', 'b3PhotoGlowEnabled', 'b3CommVisible',
+              'b3RoomVisible', 'b3QrBorderVisible', 'b3QrGlowEnabled', 'b3BadgeVisible'
+            ]);
             Object.keys(data.event).forEach(k => {
               const rawVal = data.event[k];
               if (rawVal === '' && !allowEmptyKeys.has(k)) return;
-              if (numericSettingKeys.has(k) && rawVal !== '' && !isNaN(Number(rawVal))) {
+              if (boolSettingKeys.has(k) && typeof rawVal === 'string') {
+                const lv = rawVal.trim().toLowerCase();
+                if (lv === 'true') cleanEvent[k] = true;
+                else if (lv === 'false') cleanEvent[k] = false;
+                else cleanEvent[k] = rawVal;
+              } else if (numericSettingKeys.has(k) && rawVal !== '' && !isNaN(Number(rawVal))) {
                 cleanEvent[k] = Number(rawVal);
               } else {
                 cleanEvent[k] = rawVal;
@@ -9910,26 +9922,20 @@ const ANONYMOUS_ANIMALS = [
     }
 
         function saveMateriVisibilitySettings() {
-      appState.settings.showMateriInKolektif = document.getElementById('chk-show-materi-kolektif').checked;
-      appState.settings.showMateriInPanitia = document.getElementById('chk-show-materi-panitia').checked;
+      appState.settings.showMateriInKolektif = Boolean(document.getElementById('chk-show-materi-kolektif')?.checked);
+      appState.settings.showMateriInPanitia = Boolean(document.getElementById('chk-show-materi-panitia')?.checked);
       const chkPesertaSave = document.getElementById('chk-show-materi-peserta');
-      if (chkPesertaSave) appState.settings.showMateriInPeserta = chkPesertaSave.checked;
+      if (chkPesertaSave) appState.settings.showMateriInPeserta = Boolean(chkPesertaSave.checked);
       const chkJenjang = document.getElementById('chk-show-jenjang-in-card');
-      if (chkJenjang) appState.settings.showJenjangInCard = chkJenjang.checked;
+      if (chkJenjang) appState.settings.showJenjangInCard = Boolean(chkJenjang.checked);
       const chkCommentPhoto = document.getElementById('chk-show-comment-photo');
-      if (chkCommentPhoto) appState.settings.showCommentPhoto = chkCommentPhoto.checked;
-      const setProj = document.getElementById('set-btn-label-projector'); if (setProj) setProj.value = appState.settings.btnLabelProjector || 'Tampilkan Presentasi (Proyektor)';
-      const setPptx = document.getElementById('set-btn-label-pptx'); if (setPptx) setPptx.value = appState.settings.btnLabelPptx || 'Unduh PPTX';
-      const setExc = document.getElementById('set-btn-label-excel'); if (setExc) setExc.value = appState.settings.btnLabelExcel || 'Unduh Excel';
-      const chkBP = document.getElementById('chk-show-btn-projector'); if (chkBP) chkBP.checked = appState.settings.showBtnProjector !== false;
-      const chkBX = document.getElementById('chk-show-btn-pptx'); if (chkBX) chkBX.checked = appState.settings.showBtnPptx !== false;
-      const chkBE = document.getElementById('chk-show-btn-excel'); if (chkBE) chkBE.checked = appState.settings.showBtnExcel !== false;
-      const setBannerTitle = document.getElementById('set-materi-banner-title'); if (setBannerTitle) setBannerTitle.value = appState.settings.materiBannerTitle || 'Presentasi Sidang Komisi Penguatan Basis';
-      const setBannerSub = document.getElementById('set-materi-banner-subtitle'); if (setBannerSub) setBannerSub.value = appState.settings.materiBannerSubtitle || 'Mode Proyektor Panitia Rakerwil PKS Jateng 2026. Pilih komisi di bawah ini untuk menampilkan slide presentasi pada layar proyektor ruang sidang.';
-      const setAllExc = document.getElementById('set-btn-label-all-excel'); if (setAllExc) setAllExc.value = appState.settings.btnLabelAllExcel || 'Unduh Excel Lengkap (8 Komisi)';
-      const setAllFn = document.getElementById('set-materi-all-filename'); if (setAllFn) setAllFn.value = appState.settings.materiAllFileName || '';
+      if (chkCommentPhoto) appState.settings.showCommentPhoto = Boolean(chkCommentPhoto.checked);
       const chkComments = document.getElementById('chk-show-materi-comments');
-      if (chkComments) appState.settings.showMateriComments = chkComments.checked;
+      if (chkComments) appState.settings.showMateriComments = Boolean(chkComments.checked);
+
+      appState.settings.showBtnProjector = Boolean(document.getElementById('chk-show-btn-projector')?.checked);
+      appState.settings.showBtnPptx = Boolean(document.getElementById('chk-show-btn-pptx')?.checked);
+      appState.settings.showBtnExcel = Boolean(document.getElementById('chk-show-btn-excel')?.checked);
 
       appState.settings.btnLabelProjector = (document.getElementById('set-btn-label-projector')?.value || '').trim() || 'Tampilkan Presentasi (Proyektor)';
       appState.settings.btnLabelPptx = (document.getElementById('set-btn-label-pptx')?.value || '').trim() || 'Unduh PPTX';
@@ -9939,17 +9945,16 @@ const ANONYMOUS_ANIMALS = [
       appState.settings.btnLabelAllExcel = (document.getElementById('set-btn-label-all-excel')?.value || '').trim() || 'Unduh Excel Lengkap (8 Komisi)';
       appState.settings.materiAllFileName = (document.getElementById('set-materi-all-filename')?.value || '').trim();
 
-      appState.settings.materiVideoUrl = document.getElementById('set-materi-video').value.trim();
-      const rawExcel = document.getElementById('set-materi-all-excel').value.trim();
+      const videoEl = document.getElementById('set-materi-video');
+      if (videoEl) appState.settings.materiVideoUrl = videoEl.value.trim();
+      const rawExcel = (document.getElementById('set-materi-all-excel')?.value || '').trim();
       if (rawExcel) {
         appState.settings.materiAllExcelUrl = rawExcel;
       }
-            appState.settings.showBtnProjector = Boolean(document.getElementById('chk-show-btn-projector')?.checked);
-      appState.settings.showBtnPptx = Boolean(document.getElementById('chk-show-btn-pptx')?.checked);
-      appState.settings.showBtnExcel = Boolean(document.getElementById('chk-show-btn-excel')?.checked);
+
       saveState();
       applyBrandingAndMateriVisibility();
-      renderPanitiaMateriList();
+      if (typeof renderPanitiaMateriList === 'function') renderPanitiaMateriList();
       if (typeof renderPesertaSidangPage === 'function' && appState.activePage === 'sidang') renderPesertaSidangPage();
       if (appState.activePage === 'kartu') renderParticipantCardLookup();
       showToast('Pengaturan tampilan, label tombol & file semua komisi disimpan.', 'success');
