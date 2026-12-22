@@ -3813,6 +3813,16 @@ const ANONYMOUS_ANIMALS = [
                   };
                 }
               }
+              const prevKom = (Array.isArray(appState.commissions) ? appState.commissions : []).find(
+                pk => pk && String(pk.id || '').trim() === kKey
+              );
+              const remoteBtns = getCommissionExtraButtons(baseObj);
+              const localBtns = getCommissionExtraButtons(prevKom);
+              if (remoteBtns.length) {
+                baseObj.extraButtons = remoteBtns;
+              } else if (localBtns.length) {
+                baseObj.extraButtons = localBtns;
+              }
               return baseObj;
             });
             const curProf = appState.activeKomisiBidangProfile || 'default';
@@ -7659,7 +7669,7 @@ const ANONYMOUS_ANIMALS = [
     }
 
     function renderCommissionExtraButtonsHtml(k) {
-      const list = getCommissionExtraButtons(k).filter(b => b && (b.label || b.url));
+      const list = getCommissionExtraButtons(k).filter(b => b && (b.label || b.url || b.fileName));
       if (!list.length) return '';
       return list.map(b => {
         const rawUrl = String(b.url || '').trim();
@@ -10375,6 +10385,7 @@ function saveMateriVisibilitySettings() {
       renderBidangUnsurMenu();
       renderBeranda();
       renderPanitiaMateriList();
+      if (typeof renderPesertaSidangPage === 'function' && appState.activePage === 'sidang') renderPesertaSidangPage();
       renderAdminCollectors();
       renderCollectorWorkspace();
       showToast(`Komisi "${komName}" dihapus.`, 'success');
@@ -10507,10 +10518,14 @@ function saveMateriVisibilitySettings() {
       appState.komisiBidangProfiles[activeProfKey].commissions = JSON.parse(JSON.stringify(appState.commissions));
       saveState();
       try {
+        const payloadCommissions = appState.commissions.map(k => ({
+          ...k,
+          extraButtons: getCommissionExtraButtons(k)
+        }));
         await postToGas({
           action: 'update_commissions',
           targetSheet: activeProfKey === 'revisi' ? 'Komisi_Revisi' : 'Komisi',
-          commissions: appState.commissions
+          commissions: payloadCommissions
         });
         Object.keys(pendingCommissionEditsById).forEach(kId => delete pendingCommissionEditsById[kId]);
       } catch (err) {
