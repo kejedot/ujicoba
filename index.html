@@ -6380,6 +6380,7 @@ const ANONYMOUS_ANIMALS = [
       p.statusPresensi = `Hadir (${session})`;
       saveState();
       renderPanitiaManualAttendanceList();
+      if (typeof renderPanitiaKehadiran === 'function') renderPanitiaKehadiran();
       showToast(`Presensi ${p.name} dicatat untuk ${session}.`, 'success');
       postToGas({ action: 'scan_presensi', qr: p.regId, session });
     }
