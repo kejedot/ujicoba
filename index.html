@@ -3797,7 +3797,7 @@ const ANONYMOUS_ANIMALS = [
                 .map(p => String(p.regId || p.No_Registrasi || '').trim().toUpperCase())
                 .filter(Boolean)
             );
-            appState.attendanceLogs = remoteLogs
+            const normalizedLogs = remoteLogs
               .filter(l => {
                 const hasil = String(l.Hasil_Scan || l.hasilScan || l.result || '').trim().toUpperCase();
                 if (hasil && hasil !== 'VALID') return false;
@@ -3818,6 +3818,14 @@ const ANONYMOUS_ANIMALS = [
                 };
               })
               .filter(l => l.regId && l.session);
+
+            const hasParticipantsLoaded = Array.isArray(data.participants) && data.participants.length > 0;
+            const existingLogs = Array.isArray(appState.attendanceLogs) ? appState.attendanceLogs : [];
+            if (normalizedLogs.length > 0 || !hasParticipantsLoaded) {
+              appState.attendanceLogs = normalizedLogs;
+            } else if (existingLogs.length === 0) {
+              appState.attendanceLogs = normalizedLogs;
+            }
           }
           if (Array.isArray(data.collectors) && data.collectors.length) {
             const prevCollectors = Array.isArray(appState.collectors) ? appState.collectors : [];
@@ -7332,6 +7340,9 @@ const ANONYMOUS_ANIMALS = [
         const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
         const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
         const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
+        const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
+        const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
+        const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
         const slides = Number(k.slidesCount || 0);
         const roomLabel = k.room || 'Ruang Sidang';
         const cCount = comments.filter(c => c.commissionId === k.id).length;
@@ -10127,7 +10138,7 @@ const ANONYMOUS_ANIMALS = [
                   '<input type="text" value="' + escapeHtml(k.btnLabelExcel || '') + '" placeholder="Default: ' + escapeHtml(appState.settings.btnLabelExcel || 'Unduh Excel') + '" onchange="appState.commissions[' + idx + '].btnLabelExcel=this.value; saveState(); renderPanitiaMateriList(); renderPesertaSidangPage();" class="w-full px-3 py-1.5 rounded-xl border border-[#E5CEBC] bg-white" />' +
                 '</div>' +
               '</div>' +
-              '<div class="hidden">' +
+              '<div class="hidden">'
               '</div>' +
               '<div class="md:col-span-2">' +
                 '<label class="block text-[11px] font-semibold mb-1">Kuota / Daerah</label>' +
