@@ -7361,7 +7361,7 @@ const ANONYMOUS_ANIMALS = [
       const box = document.getElementById('sidang-materi-list');
       if (!box) return;
       const comments = Array.isArray(appState.materiComments) ? appState.materiComments : [];
-      box.innerHTML = appState.commissions.map((k, idx) => {
+      box.innerHTML = (appState.commissions || []).map((k, idx) => { if (!k) return '';
         const kLblProj = String(k.btnLabelProjector || '').trim() || lblProj;
         const kLblPptx = String(k.btnLabelPptx || '').trim() || lblPptx;
         const kLblExcel = String(k.btnLabelExcel || '').trim() || lblExcel;
@@ -7681,7 +7681,7 @@ const ANONYMOUS_ANIMALS = [
         const roomLabel = k.room || 'Ruang Sidang';
         const pptxHref = k.pptxUrl || '#';
         const excelHref = k.excelUrl || '#';
-        const cCount = allComments.filter(c => c.commissionId === k.id).length;
+        const cCount = Array.isArray(allComments) ? allComments.filter(c => c && c.commissionId === k.id).length : 0;
         return `
           <div class="bg-white rounded-3xl p-5 border border-pks-warmBorder shadow-sm flex flex-col justify-between space-y-4">
             <div class="flex items-start gap-3.5">
