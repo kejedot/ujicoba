@@ -3702,8 +3702,13 @@ const ANONYMOUS_ANIMALS = [
               const rawVal = data.event[k];
               if (rawVal === '' && !allowEmptyKeys.has(k)) return;
               if (k === 'bannerExtraFiles') {
+                if (pendingBannerExtraFilesGuard && (Date.now() - pendingBannerExtraFilesGuard.updatedAt) < 25000) {
+                  cleanEvent[k] = pendingBannerExtraFilesGuard.items;
+                  return;
+                }
+                let parsedList = null;
                 if (Array.isArray(rawVal)) {
-                  cleanEvent[k] = rawVal;
+                  parsedList = rawVal;
                 } else if (typeof rawVal === 'string') {
                   const trimmed = rawVal.trim();
                   if (!trimmed || trimmed === '[object Object]') {
@@ -3711,14 +3716,21 @@ const ANONYMOUS_ANIMALS = [
                   }
                   try {
                     const parsedExtra = JSON.parse(trimmed);
-                    if (Array.isArray(parsedExtra)) {
-                      cleanEvent[k] = parsedExtra;
-                    }
+                    if (Array.isArray(parsedExtra)) parsedList = parsedExtra;
                   } catch (e) {
                     return;
                   }
                 } else {
                   return;
+                }
+                if (Array.isArray(parsedList)) {
+                  const localList = Array.isArray(appState.settings && appState.settings.bannerExtraFiles)
+                    ? appState.settings.bannerExtraFiles
+                    : [];
+                  if (parsedList.length === 0 && localList.length > 0) {
+                    return;
+                  }
+                  cleanEvent[k] = parsedList;
                 }
               } else if (boolSettingKeys.has(k) && typeof rawVal === 'string') {
                 const lv = rawVal.trim().toLowerCase();
@@ -10073,8 +10085,15 @@ const ANONYMOUS_ANIMALS = [
       return Array.isArray(list) ? list : [];
     }
 
+    let pendingBannerExtraFilesGuard = null;
+
     function setBannerExtraFiles(list) {
-      appState.settings.bannerExtraFiles = Array.isArray(list) ? list : [];
+      const normalized = Array.isArray(list) ? list : [];
+      appState.settings.bannerExtraFiles = normalized;
+      pendingBannerExtraFilesGuard = {
+        items: JSON.parse(JSON.stringify(normalized)),
+        updatedAt: Date.now()
+      };
     }
 
     function renderAdminBannerExtraFilesEditor() {
