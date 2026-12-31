@@ -1062,6 +1062,7 @@
                 <option value="Ditinjau">Ditinjau</option>
                 <option value="Terverifikasi">Terverifikasi</option>
                 <option value="AJUAN_HAPUS">Ajuan Hapus Koordinator</option>
+                <option value="DIHAPUS">Arsip Peserta Dihapus</option>
               </select>
               <select id="pan-filter-limit" onchange="panitiaVerifPage = 1; renderPanitiaParticipants();" class="px-3 py-2 rounded-xl border border-[#E5CEBC] bg-[#FFFDFB] font-semibold text-pks-darkMaroon text-xs">
                 <option value="10" selected>Tampilkan: 10</option>
@@ -6261,7 +6262,81 @@ const ANONYMOUS_ANIMALS = [
       renderPanitiaParticipants();
     }
 
-    function renderPanitiaParticipants() {
+        async function deletePanitiaParticipantWithConfirm(index) {
+      const p = appState.participants[index];
+      if (!p) return;
+      const reason = prompt(`Masukkan alasan penghapusan peserta "${p.name}" (${p.unit || '-'}):`, p.deleteReason || '');
+      if (reason === null) return;
+      const cleanReason = String(reason).trim() || 'Dihapus oleh Panitia';
+      if (!confirm(`Apakah Anda yakin ingin menghapus peserta "${p.name}" (${p.unit || '-'}) dan memindahkannya ke Arsip Peserta Dihapus?`)) {
+        return;
+      }
+      const deletedAt = new Date().toLocaleString('id-ID');
+      p.status = 'Dihapus';
+      p.deleteRequested = false;
+      p.deleteReason = cleanReason;
+      p.deletedAt = deletedAt;
+      saveState();
+      if (typeof refreshActiveViewsFromState === 'function') refreshActiveViewsFromState();
+      renderPanitiaParticipants();
+      try {
+        const res = await postToGas({
+          action: 'delete_participant',
+          regId: p.regId || '',
+          name: p.name,
+          unit: p.unit,
+          deleteReason: cleanReason,
+          deletedAt: deletedAt,
+          participant: p
+        });
+        if (res && res.success) {
+          showToast(`Peserta ${p.name} dipindahkan ke Arsip Dihapus & tersinkron ke Google Sheet.`, 'success');
+        } else if (res && res.offline) {
+          showToast(`Peserta ${p.name} dihapus secara lokal (mode offline).`, 'info');
+        } else {
+          showToast(`Penghapusan lokal berhasil, tetapi sinkronisasi GAS gagal: ${(res && res.message) || 'Tidak ada respons'}.`, 'error');
+        }
+      } catch (err) {
+        showToast(`Gagal sinkronisasi penghapusan ke GAS: ${err.message}`, 'error');
+      }
+    }
+
+    async function restorePanitiaParticipant(index) {
+      const p = appState.participants[index];
+      if (!p) return;
+      if (!confirm(`Apakah Anda yakin ingin memulihkan peserta "${p.name}" (${p.unit || '-'}) dari Arsip Peserta Dihapus ke daftar aktif?`)) {
+        return;
+      }
+      const prevDeletedAt = p.deletedAt || '';
+      const hasReg = Boolean(String(p.regId || '').trim());
+      p.status = hasReg ? 'Terverifikasi' : 'Ditinjau';
+      p.deleteRequested = false;
+      p.deleteReason = '';
+      p.deletedAt = '';
+      saveState();
+      if (typeof refreshActiveViewsFromState === 'function') refreshActiveViewsFromState();
+      renderPanitiaParticipants();
+      try {
+        const res = await postToGas({
+          action: 'restore_participant',
+          regId: p.regId || '',
+          name: p.name,
+          unit: p.unit,
+          deletedAt: prevDeletedAt
+        });
+        if (res && res.success) {
+          showToast(`Peserta ${p.name} berhasil dipulihkan & tersinkron ke Google Sheet.`, 'success');
+        } else if (res && res.offline) {
+          showToast(`Peserta ${p.name} dipulihkan secara lokal (mode offline).`, 'info');
+        } else {
+          showToast(`Peserta dipulihkan lokal, tetapi sinkronisasi GAS gagal: ${(res && res.message) || 'Tidak ada respons'}.`, 'error');
+        }
+      } catch (err) {
+        showToast(`Gagal sinkronisasi pemulihan ke GAS: ${err.message}`, 'error');
+      }
+    }
+
+function renderPanitiaParticipants() {
       const q = (document.getElementById('pan-filter-search')?.value || '').trim().toLowerCase();
       const unitFilter = document.getElementById('pan-filter-unit')?.value || '';
       const komFilter = document.getElementById('pan-filter-commission')?.value || '';
@@ -6274,11 +6349,16 @@ const ANONYMOUS_ANIMALS = [
       const filtered = appState.participants
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => {
-          if (p.status === 'Dihapus') return false;
+          const isDeleted = p.status === 'Dihapus';
+          if (statusFilter === 'DIHAPUS') {
+            if (!isDeleted) return false;
+          } else {
+            if (isDeleted) return false;
+          }
           if (unitFilter && p.unit !== unitFilter) return false;
           if (komFilter && p.commissionId !== komFilter) return false;
           if (statusFilter === 'AJUAN_HAPUS' && !p.deleteRequested) return false;
-          if (statusFilter && statusFilter !== 'AJUAN_HAPUS' && p.status !== statusFilter) return false;
+          if (statusFilter && statusFilter !== 'AJUAN_HAPUS' && statusFilter !== 'DIHAPUS' && p.status !== statusFilter) return false;
           if (q && !String(p.name).toLowerCase().includes(q) && !String(p.regId || '').toLowerCase().includes(q)) return false;
           return true;
         });
@@ -6477,28 +6557,35 @@ const ANONYMOUS_ANIMALS = [
       if (countEl) countEl.textContent = `${items.length} Peserta`;
       box.innerHTML = items.length
         ? items.map(({ p, idx }) => {
-          const pPhotoSrc = getParticipantPhotoSrc(p);
-          const hasUploadedPhoto = Boolean(p.photoDataUrl || p.photoUrl);
+          const isDeletedRow = p.status === 'Dihapus';
+          const reasonHtml = isDeletedRow
+            ? `<p class="text-[11px] text-rose-700 font-semibold mt-0.5">Alasan Hapus: ${escapeHtml(p.deleteReason || '-')}${p.deletedAt ? ` • Dihapus: ${escapeHtml(p.deletedAt)}` : ''}</p>`
+            : '';
+          const actionButtonsHtml = isDeletedRow
+            ? `<button type="button" onclick="restorePanitiaParticipant(${idx})" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Pulihkan</button>`
+            : `
+                <button type="button" onclick="openParticipantCardPreviewModal(${idx}, true)" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">Pratinjau Kartu</button>
+                ${p.status !== 'Terverifikasi' ? `<button type="button" onclick="verifyParticipantByIndex(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Verifikasi</button>` : ''}
+                <label class="cursor-pointer px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">
+                  ${(p.photoDataUrl || p.photoUrl) ? 'Ganti Foto' : 'Upload Foto'}
+                  <input type="file" accept="image/*" onchange="replacePanitiaParticipantPhoto(${idx}, event)" class="hidden" />
+                </label>
+                <button type="button" onclick="deletePanitiaParticipantWithConfirm(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button>
+              `;
           return `
-          <div class="p-3.5 rounded-2xl bg-[#FFFDFB] border border-pks-warmBorder flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <img src="${pPhotoSrc}" alt="Foto" data-fallback-seed="${escapeHtml(p.name || 'Peserta')}" onerror="handleParticipantImageError(this)" class="w-10 h-10 rounded-xl object-cover border border-[#E5CEBC] shrink-0" />
+            <div class="p-4 rounded-2xl ${isDeletedRow ? 'bg-rose-50/40 border-rose-200' : 'bg-[#FFFDFB] border-pks-warmBorder'} border flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-sm font-bold text-pks-darkMaroon truncate">${escapeHtml(p.name)}</p>
-                <p class="text-xs text-pks-muted truncate">${escapeHtml(p.unit)} • ${escapeHtml(p.commissionName)} • ${p.status === 'Terverifikasi' && p.regId ? `<strong class="font-mono">${escapeHtml(p.regId)}</strong>` : 'Belum ada No. Reg'}</p>
+                <p class="text-xs font-bold text-pks-orange">${p.regId ? escapeHtml(p.regId) : 'BELUM TERVERIFIKASI'} • ${escapeHtml(p.unit)}</p>
+                <p class="text-sm font-extrabold text-pks-darkMaroon">${escapeHtml(p.name)}</p>
+                <p class="text-xs text-pks-muted">${escapeHtml(p.commissionName)} • ${escapeHtml(p.jabatan)} • ${escapeHtml(p.status)}</p>
+                ${reasonHtml}
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${actionButtonsHtml}
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="openParticipantCardPreviewModal(${idx}, true)" class="px-3 py-1 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">Pratinjau</button>
-              <label class="cursor-pointer px-3 py-1 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">
-                ${hasUploadedPhoto ? 'Ganti Foto' : 'Upload Foto'}
-                <input type="file" accept="image/*" onchange="replacePanitiaParticipantPhoto(${idx}, event)" class="hidden" />
-              </label>
-              <span class="px-3 py-1 rounded-full text-xs font-bold ${p.status === 'Terverifikasi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.status)}</span>
-            </div>
-          </div>
-        `;
-        }).join('')
+          `;
+        })}).join('')
         : `<p class="text-xs text-pks-muted">Belum ada riwayat input oleh panitia.</p>`;
     }
 
