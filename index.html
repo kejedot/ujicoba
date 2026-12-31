@@ -6440,7 +6440,8 @@ function renderPanitiaParticipants() {
                   <p class="text-sm font-bold text-pks-darkMaroon truncate">${escapeHtml(p.name)} <span class="text-xs font-normal text-pks-muted">(${escapeHtml(p.unit)})</span></p>
                   ${delReqBadge}
                 </div>
-                <p class="text-xs text-pks-muted truncate">${escapeHtml(p.commissionName)} • ${escapeHtml(p.bidang)} • ${p.status === 'Terverifikasi' && p.regId ? `<strong class="text-pks-darkMaroon font-mono">${escapeHtml(p.regId)}</strong>` : '<span class="text-amber-800 font-semibold">Menunggu Verifikasi (Belum ada No. Reg)</span>'}</p>
+                <p class="text-xs text-pks-muted truncate">${escapeHtml(p.commissionName)} • ${escapeHtml(p.bidang)} • ${p.status === 'Terverifikasi' && p.regId ? `<strong class="text-pks-darkMaroon font-mono">${escapeHtml(p.regId)}</strong>` : (p.status === 'Dihapus' ? '<span class="text-rose-700 font-semibold">Arsip Dihapus</span>' : '<span class="text-amber-800 font-semibold">Menunggu Verifikasi (Belum ada No. Reg)</span>')}</p>
+                ${p.status === 'Dihapus' ? `<p class="text-[11px] text-rose-700 font-semibold mt-0.5">Alasan Hapus: ${escapeHtml(p.deleteReason || '-')}${p.deletedAt ? ` • Waktu Hapus: ${escapeHtml(p.deletedAt)}` : ''}</p>` : ''}
                 ${delReqNote}
               </div>
             </div>
@@ -6451,11 +6452,16 @@ function renderPanitiaParticipants() {
                 ${hasUploadedPhoto ? 'Ganti Foto' : 'Upload Foto'}
                 <input type="file" accept="image/*" onchange="replacePanitiaParticipantPhoto(${idx}, event)" class="hidden" />
               </label>
-              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.status === 'Terverifikasi' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.status)}</span>
-              ${p.deleteRequested ? `<button type="button" onclick="rejectDeleteRequestByIndex(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">Tolak Hapus</button>` : ''}
-              ${p.deleteRequested
-                ? `<button type="button" onclick="markParticipantDeleted(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">Setujui Hapus</button>`
-                : (p.status !== 'Terverifikasi' ? `<button type="button" onclick="verifyParticipantByIndex(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Verifikasi</button>` : '')}
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.status === 'Terverifikasi' ? 'bg-emerald-100 text-emerald-800' : (p.status === 'Dihapus' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')}">${escapeHtml(p.status)}</span>
+              ${p.status === 'Dihapus'
+                ? `<button type="button" onclick="restorePanitiaParticipant(${idx})" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Pulihkan</button>`
+                : `
+                    ${p.deleteRequested ? `<button type="button" onclick="rejectDeleteRequestByIndex(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-[#E5CEBC] bg-white text-pks-darkMaroon hover:bg-[#FFF5EC]">Tolak Hapus</button>` : ''}
+                    ${p.deleteRequested
+                      ? `<button type="button" onclick="markParticipantDeleted(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">Setujui Hapus</button>`
+                      : (p.status !== 'Terverifikasi' ? `<button type="button" onclick="verifyParticipantByIndex(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800">Verifikasi</button>` : '')}
+                    <button type="button" onclick="deletePanitiaParticipantWithConfirm(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">Hapus</button>
+                  `}
             </div>
           </div>
         `;
